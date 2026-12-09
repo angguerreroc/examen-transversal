@@ -1,0 +1,220 @@
+/* ==========================================================================
+   CineClubRetro — Paleta Videoclub Clásico (Pulida)
+   ========================================================================== */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #09132b;
+    -fx-text-fill: #f5f7fc;
+}
+
+/* Encabezado estilo marquesina Blockbuster */
+.header-bar {
+    -fx-background-color: linear-gradient(to right, #00237a, #0038b8, #00237a);
+    -fx-border-color: #ffcc00;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 18 24 18 24;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 14, 0.25, 0, 4);
+}
+
+.titulo-app {
+    -fx-font-size: 26px;
+    -fx-font-weight: 900;
+    -fx-letter-spacing: 2.2px;
+    -fx-text-fill: #ffcc00;
+    -fx-effect: dropshadow(gaussian, rgba(0, 12, 48, 0.85), 5, 0.45, 0, 2);
+}
+
+.subtitulo-app {
+    -fx-font-size: 12.5px;
+    -fx-letter-spacing: 0.4px;
+    -fx-text-fill: #dbe6ff;
+}
+
+/* Tarjetas / paneles de control */
+.panel-card {
+    -fx-background-color: #0e1d42;
+    -fx-background-radius: 10;
+    -fx-border-color: #1f3c88;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 10;
+    -fx-padding: 14 16 14 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 10, 0.2, 0, 3);
+}
+
+.label {
+    -fx-text-fill: #e6eeff;
+    -fx-font-weight: bold;
+}
+
+/* Campos de entrada y listas desplegables */
+.text-field, .combo-box {
+    -fx-background-color: #070f24;
+    -fx-text-fill: #ffffff;
+    -fx-prompt-text-fill: #93a8db;
+    -fx-border-color: #294db0;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-padding: 7 12 7 12;
+}
+
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: #ffcc00;
+    -fx-effect: dropshadow(gaussian, rgba(255, 204, 0, 0.35), 8, 0.25, 0, 0);
+}
+
+.combo-box .list-cell {
+    -fx-background-color: #070f24;
+    -fx-text-fill: #ffffff;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #0b1736;
+    -fx-border-color: #ffcc00;
+}
+
+.combo-box-popup .list-view .list-cell:hover {
+    -fx-background-color: #0038b8;
+    -fx-text-fill: #ffcc00;
+}
+
+/* CheckBox */
+.check-box {
+    -fx-text-fill: #e6eeff;
+}
+
+.check-box .box {
+    -fx-background-color: #070f24;
+    -fx-border-color: #2a50b5;
+    -fx-border-radius: 4;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: #ffcc00;
+}
+
+/* Botones */
+.button {
+    -fx-background-color: #152b63;
+    -fx-text-fill: #f5f7fc;
+    -fx-font-weight: bold;
+    -fx-background-radius: 7;
+    -fx-border-color: #2d52b3;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 7;
+    -fx-padding: 8 15 8 15;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #1f3e8f;
+    -fx-border-color: #ffcc00;
+}
+
+.button:pressed {
+    -fx-background-color: #0d1c42;
+}
+
+/* Botón principal amarillo ticket con letra azul Blockbuster */
+.btn-primario {
+    -fx-background-color: #ffcc00;
+    -fx-text-fill: #00237a;
+    -fx-font-weight: 900;
+    -fx-border-color: #ffe066;
+    -fx-border-width: 1.5;
+}
+
+.btn-primario:hover {
+    -fx-background-color: #ffd633;
+    -fx-border-color: #ffffff;
+}
+
+.btn-peligro {
+    -fx-background-color: #9e2234;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #c72c43;
+}
+
+.btn-peligro:hover {
+    -fx-background-color: #bd2a40;
+}
+
+/* Tabla de catálogo */
+.table-view {
+    -fx-background-color: #0e1d42;
+    -fx-background-radius: 10;
+    -fx-border-color: #234396;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 10;
+    -fx-padding: 4;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #002b94;
+    -fx-background-radius: 8 8 0 0;
+    -fx-border-color: transparent transparent #ffcc00 transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-size: 40px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #ffcc00;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER-LEFT;
+    -fx-max-width: Infinity;
+    -fx-padding: 0 10 0 10;
+}
+
+.table-row-cell {
+    -fx-background-color: #0e1d42;
+    -fx-text-fill: #f0f4ff;
+    -fx-border-color: transparent transparent #182f69 transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-cell-size: 36px;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #122554;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #1b387d;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #0038b8;
+    -fx-border-color: #ffcc00;
+    -fx-border-width: 1 0 1 0;
+}
+
+.table-cell {
+    -fx-text-fill: #f5f7fc;
+    -fx-padding: 0 10 0 10;
+    -fx-alignment: CENTER-LEFT;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #8da4db;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+}
+
+/* Barra inferior */
+.footer-bar {
+    -fx-background-color: #00237a;
+    -fx-border-color: #ffcc00 transparent transparent transparent;
+    -fx-border-width: 2 0 0 0;
+    -fx-padding: 11 24 11 24;
+}
+
+.texto-resumen {
+    -fx-text-fill: #ffcc00;
+    -fx-font-weight: bold;
+}

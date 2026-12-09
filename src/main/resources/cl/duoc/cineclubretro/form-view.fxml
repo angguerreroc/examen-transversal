@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="540.0" prefWidth="620.0" stylesheets="@estilos.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="cl.duoc.cineclubretro.controller.FormController">
+
+    <top>
+        <VBox spacing="4.0" styleClass="header-bar">
+            <Label fx:id="lblTituloForm" styleClass="titulo-app" text="Registrar Arriendo" />
+            <Label styleClass="subtitulo-app" text="Completa los datos del título y asocia un socio" />
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="14.0">
+            <padding>
+                <Insets bottom="14.0" left="20.0" right="20.0" top="14.0" />
+            </padding>
+
+            <GridPane hgap="10.0" styleClass="panel-card" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="150.0" prefWidth="165.0" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
+
+                <Label text="Código único:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                <TextField fx:id="txtCodigo" promptText="Ej: PEL-001" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                <Label text="Película:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                <TextField fx:id="txtPelicula" promptText="Nombre de la película" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                <Label text="Días de arriendo:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                <TextField fx:id="txtDias" promptText="Ej: 3" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                <Label text="Socio:" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                <ComboBox fx:id="cmbSocio" maxWidth="Infinity" promptText="Selecciona un socio"
+                          GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+                <Label text="Tipo de título:" GridPane.columnIndex="0" GridPane.rowIndex="4" />
+                <ComboBox fx:id="cmbTipoTitulo" maxWidth="Infinity" promptText="Selecciona el tipo"
+                          GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                <rowConstraints>
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                </rowConstraints>
+            </GridPane>
+
+            <GridPane fx:id="panelEstandar" hgap="10.0" styleClass="panel-card" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="150.0" prefWidth="165.0" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
+
+                <Label text="Formato película:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                <ComboBox fx:id="cmbFormato" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                <Label text="Estreno reciente:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                <CheckBox fx:id="chkEstreno" text="Aplica recargo de estreno reciente"
+                          GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <rowConstraints>
+                    <RowConstraints />
+                    <RowConstraints />
+                </rowConstraints>
+            </GridPane>
+
+            <GridPane fx:id="panelColeccionista" hgap="10.0" styleClass="panel-card" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="150.0" prefWidth="165.0" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
+
+                <Label text="Tipo de edición:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                <ComboBox fx:id="cmbTipoEdicion" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                <Label text="Material extra:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                <CheckBox fx:id="chkMaterialExtra" text="Incluye booklet / arte / disco extra"
+                          GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <rowConstraints>
+                    <RowConstraints />
+                    <RowConstraints />
+                </rowConstraints>
+            </GridPane>
+
+            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                <Button onAction="#onCancelar" text="Cancelar" />
+                <Button onAction="#onGuardar" styleClass="btn-primario" text="Guardar" />
+            </HBox>
+        </VBox>
+    </center>
+
+</BorderPane>
