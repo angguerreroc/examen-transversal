@@ -1,6 +1,7 @@
 package cl.duoc.cineclubretro.controller;
 
 import cl.duoc.cineclubretro.model.EdicionColeccionista;
+import cl.duoc.cineclubretro.model.EstadoArriendo;
 import cl.duoc.cineclubretro.model.FormatoEstandar;
 import cl.duoc.cineclubretro.model.FormatoPelicula;
 import cl.duoc.cineclubretro.model.Socio;
@@ -11,37 +12,48 @@ import cl.duoc.cineclubretro.repository.CineClubRepository;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
 import java.sql.SQLException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FormController {
 
-    @FXML private Label lblTituloForm;
+    private static final int MAX_CODIGO_PELICULA = 200;
+
+    @FXML private Label lblTituloFormulario;
+    @FXML private Label lblSubtituloFormulario;
+
     @FXML private TextField txtCodigo;
+    @FXML private ComboBox<CineClubRepository.CatalogoItem> cmbCatalogo;
     @FXML private TextField txtPelicula;
     @FXML private TextField txtDias;
     @FXML private ComboBox<Socio> cmbSocio;
     @FXML private ComboBox<TipoTitulo> cmbTipoTitulo;
 
-    @FXML private GridPane panelEstandar;
+    @FXML private VBox panelEstandar;
     @FXML private ComboBox<FormatoPelicula> cmbFormato;
-    @FXML private CheckBox chkEstreno;
+    @FXML private CheckBox chkEstrenoReciente;
 
-    @FXML private GridPane panelColeccionista;
+    @FXML private VBox panelColeccionista;
     @FXML private ComboBox<TipoEdicion> cmbTipoEdicion;
     @FXML private CheckBox chkMaterialExtra;
 
+    @FXML private Button btnCancelar;
+    @FXML private Button btnGuardar;
+
     private CineClubRepository repository;
-    private TituloArriendo tituloEnEdicion;
-    private boolean guardadoExitoso;
+    private TituloArriendo tituloEditar;
+    private boolean guardadoExitoso = false;
 
     @FXML
     public void initialize() {
@@ -49,173 +61,258 @@ public class FormController {
         cmbFormato.setItems(FXCollections.observableArrayList(FormatoPelicula.values()));
         cmbTipoEdicion.setItems(FXCollections.observableArrayList(TipoEdicion.values()));
 
-        cmbSocio.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Socio socio) {
-                return (socio == null) ? "" : socio.getNombreCompleto() + " (" + socio.getRut() + ")";
-            }
-
-            @Override
-            public Socio fromString(String string) {
-                return null;
+        cmbTipoTitulo.valueProperty().addListener((obs, anterior, nuevoTipo) -> {
+            if (nuevoTipo != null) {
+                actualizarCamposPorTipo(nuevoTipo);
             }
         });
 
-        cmbTipoTitulo.valueProperty().addListener((obs, anterior, nuevoTipo) -> actualizarCamposPorTipo(nuevoTipo));
-
-        cmbTipoTitulo.getSelectionModel().select(TipoTitulo.ESTANDAR);
-        cmbFormato.getSelectionModel().selectFirst();
-        cmbTipoEdicion.getSelectionModel().selectFirst();
+        cmbTipoTitulo.setValue(TipoTitulo.ESTANDAR);
+        cmbFormato.setValue(FormatoPelicula.DVD);
+        cmbTipoEdicion.setValue(TipoEdicion.STEELBOOK);
         actualizarCamposPorTipo(TipoTitulo.ESTANDAR);
     }
 
     public void configurar(CineClubRepository repository, TituloArriendo tituloEditar) {
         this.repository = repository;
-        this.tituloEnEdicion = tituloEditar;
-
+        this.tituloEditar = tituloEditar;
+        actualizarEncabezado(tituloEditar != null);
         cargarSocios();
+        cargarCatalogo();
 
         if (tituloEditar != null) {
-            lblTituloForm.setText("Editar Arriendo — " + tituloEditar.getCodigo());
-            txtCodigo.setText(tituloEditar.getCodigo());
-            txtCodigo.setDisable(true);
-            txtPelicula.setText(tituloEditar.getNombrePelicula());
-            txtDias.setText(String.valueOf(tituloEditar.getDiasArriendo()));
-            cmbSocio.getSelectionModel().select(buscarSocioCoincidente(tituloEditar.getSocio()));
-            cmbTipoTitulo.setValue(tituloEditar.getTipoTitulo());
-            cmbTipoTitulo.setDisable(true);
-
-            if (tituloEditar instanceof FormatoEstandar estandar) {
-                cmbFormato.setValue(estandar.getFormato());
-                chkEstreno.setSelected(estandar.isEstrenoReciente());
-            } else if (tituloEditar instanceof EdicionColeccionista coleccionista) {
-                cmbTipoEdicion.setValue(coleccionista.getTipoEdicion());
-                chkMaterialExtra.setSelected(coleccionista.isMaterialExtra());
-            }
-            actualizarCamposPorTipo(tituloEditar.getTipoTitulo());
+            cargarDatosEdicion(tituloEditar);
         } else {
-            lblTituloForm.setText("Registrar Arriendo");
+            generarCodigoAutomatico();
+        }
+    }
+
+    private void actualizarEncabezado(boolean esEdicion) {
+        if (lblTituloFormulario != null) {
+            lblTituloFormulario.setText(esEdicion ? "Editar Arriendo" : "Registrar Arriendo");
+        }
+        if (lblSubtituloFormulario != null) {
+            lblSubtituloFormulario.setText(esEdicion
+                    ? "Modifica los datos permitidos del arriendo seleccionado"
+                    : "Completa los datos del título y asocia un socio");
+        }
+    }
+
+    public boolean isGuardadoExitoso() {
+        return guardadoExitoso;
+    }
+
+    private void generarCodigoAutomatico() {
+        if (txtCodigo == null || repository == null) {
+            return;
+        }
+        try {
+            Set<String> usados = new HashSet<>();
+            int maxNumero = 0;
+
+            for (TituloArriendo t : repository.obtenerTodosLosTitulos()) {
+                String cod = t.getCodigo();
+                if (cod != null) {
+                    String limpio = cod.trim().toUpperCase();
+                    usados.add(limpio);
+                    if (limpio.matches("^PEL-[0-9]{3}$")) {
+                        int num = Integer.parseInt(limpio.substring(4));
+                        if (num > maxNumero) {
+                            maxNumero = num;
+                        }
+                    }
+                }
+            }
+
+            int siguiente = maxNumero + 1;
+            String candidato = null;
+
+            for (int i = siguiente; i <= MAX_CODIGO_PELICULA; i++) {
+                String posible = String.format("PEL-%03d", i);
+                if (!usados.contains(posible)) {
+                    candidato = posible;
+                    break;
+                }
+            }
+
+            if (candidato == null) {
+                for (int i = 1; i <= MAX_CODIGO_PELICULA; i++) {
+                    String posible = String.format("PEL-%03d", i);
+                    if (!usados.contains(posible)) {
+                        candidato = posible;
+                        break;
+                    }
+                }
+            }
+
+            if (candidato == null) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Límite de códigos",
+                        "Se alcanzó el máximo de " + MAX_CODIGO_PELICULA + " códigos automáticos (PEL-001 a PEL-200).");
+                txtCodigo.setDisable(false);
+                return;
+            }
+
+            txtCodigo.setText(candidato);
+            txtCodigo.setDisable(true);
+        } catch (SQLException e) {
             txtCodigo.setDisable(false);
-            cmbTipoTitulo.setDisable(false);
+            mostrarAlerta(Alert.AlertType.WARNING, "Código automático",
+                    "No se pudo generar el código automáticamente, ingrésalo manualmente: " + e.getMessage());
         }
     }
 
     private void cargarSocios() {
+        if (cmbSocio == null || repository == null) {
+            return;
+        }
         try {
-            List<Socio> socios = repository.obtenerTodosLosSocios();
+            List<Socio> socios = repository.obtenerSocios();
             cmbSocio.setItems(FXCollections.observableArrayList(socios));
-            if (!socios.isEmpty() && tituloEnEdicion == null) {
-                cmbSocio.getSelectionModel().selectFirst();
+            cmbSocio.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(Socio socio) {
+                    return socio == null ? "" : socio.getNombreCompleto() + " (" + socio.getRut() + ")";
+                }
+
+                @Override
+                public Socio fromString(String string) {
+                    return null;
+                }
+            });
+            if (!socios.isEmpty()) {
+                cmbSocio.setValue(socios.get(0));
             }
         } catch (SQLException e) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Error al cargar socios", e.getMessage());
+            mostrarAlerta(Alert.AlertType.ERROR, "Socios", "No se pudieron cargar los socios: " + e.getMessage());
         }
     }
 
-    private Socio buscarSocioCoincidente(Socio objetivo) {
-        if (objetivo == null) {
-            return null;
+    private void cargarCatalogo() {
+        if (cmbCatalogo == null || repository == null) {
+            return;
         }
-        return cmbSocio.getItems().stream()
-                .filter(s -> s.getIdSocio() == objetivo.getIdSocio())
-                .findFirst()
-                .orElse(objetivo);
+        try {
+            List<CineClubRepository.CatalogoItem> items = repository.obtenerCatalogoPeliculas();
+            cmbCatalogo.setItems(FXCollections.observableArrayList(items));
+            cmbCatalogo.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(CineClubRepository.CatalogoItem item) {
+                    return item == null ? "" : item.nombrePelicula();
+                }
+
+                @Override
+                public CineClubRepository.CatalogoItem fromString(String string) {
+                    return null;
+                }
+            });
+
+            cmbCatalogo.valueProperty().addListener((obs, anterior, seleccionado) -> {
+                if (seleccionado != null && txtPelicula != null) {
+                    txtPelicula.setText(seleccionado.nombrePelicula());
+                }
+            });
+        } catch (SQLException e) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Catálogo", "No se pudo cargar el catálogo: " + e.getMessage());
+        }
     }
 
     private void actualizarCamposPorTipo(TipoTitulo tipo) {
         boolean esEstandar = (tipo == TipoTitulo.ESTANDAR);
-        boolean esColeccionista = (tipo == TipoTitulo.COLECCIONISTA);
-
-        panelEstandar.setDisable(!esEstandar);
-        cmbFormato.setDisable(!esEstandar);
-        chkEstreno.setDisable(!esEstandar);
-        if (!esEstandar) {
-            chkEstreno.setSelected(false);
+        if (panelEstandar != null) {
+            panelEstandar.setVisible(esEstandar);
+            panelEstandar.setManaged(esEstandar);
         }
+        if (panelColeccionista != null) {
+            panelColeccionista.setVisible(!esEstandar);
+            panelColeccionista.setManaged(!esEstandar);
+        }
+    }
 
-        panelColeccionista.setDisable(!esColeccionista);
-        cmbTipoEdicion.setDisable(!esColeccionista);
-        chkMaterialExtra.setDisable(!esColeccionista);
-        if (!esColeccionista) {
-            chkMaterialExtra.setSelected(false);
+    private void cargarDatosEdicion(TituloArriendo titulo) {
+        txtCodigo.setText(titulo.getCodigo());
+        txtCodigo.setDisable(true);
+        if (cmbCatalogo != null) {
+            cmbCatalogo.setDisable(true);
+        }
+        txtPelicula.setText(titulo.getNombrePelicula());
+        txtDias.setText(String.valueOf(titulo.getDiasArriendo()));
+        cmbSocio.setValue(titulo.getSocio());
+        cmbTipoTitulo.setValue(titulo.getTipoTitulo());
+        cmbTipoTitulo.setDisable(true);
+        actualizarCamposPorTipo(titulo.getTipoTitulo());
+
+        if (titulo instanceof FormatoEstandar estandar) {
+            cmbFormato.setValue(estandar.getFormato());
+            chkEstrenoReciente.setSelected(estandar.isEstrenoReciente());
+        } else if (titulo instanceof EdicionColeccionista coleccionista) {
+            cmbTipoEdicion.setValue(coleccionista.getTipoEdicion());
+            chkMaterialExtra.setSelected(coleccionista.isMaterialExtra());
         }
     }
 
     @FXML
     private void onGuardar() {
         try {
-            String codigo = txtCodigo.getText() == null ? "" : txtCodigo.getText().trim();
+            String codigo = txtCodigo.getText() == null ? "" : txtCodigo.getText().trim().toUpperCase();
             String pelicula = txtPelicula.getText() == null ? "" : txtPelicula.getText().trim();
             String diasTexto = txtDias.getText() == null ? "" : txtDias.getText().trim();
             Socio socio = cmbSocio.getValue();
             TipoTitulo tipo = cmbTipoTitulo.getValue();
 
-            if (codigo.isEmpty()) {
-                throw new IllegalArgumentException("El código único no puede quedar vacío.");
+            if (!codigo.matches("^PEL-[0-9]{3}$")) {
+                throw new IllegalArgumentException("El código debe tener el formato PEL-001.");
             }
             if (pelicula.isEmpty()) {
-                throw new IllegalArgumentException("El nombre de la película no puede quedar vacío.");
+                throw new IllegalArgumentException("Debes indicar o seleccionar el nombre de la película.");
+            }
+            int dias;
+            try {
+                dias = Integer.parseInt(diasTexto);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Los días de arriendo deben ser un número entero.");
+            }
+            if (dias < 1 || dias > 15) {
+                throw new IllegalArgumentException("Los días de arriendo deben estar entre 1 y 15.");
             }
             if (socio == null) {
-                throw new IllegalArgumentException("Debes seleccionar un socio asociado.");
+                throw new IllegalArgumentException("Debes seleccionar un socio.");
             }
             if (tipo == null) {
                 throw new IllegalArgumentException("Debes seleccionar un tipo de título.");
             }
 
-            int dias;
-            try {
-                dias = Integer.parseInt(diasTexto);
-            } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Los días de arriendo deben ser un número entero válido.");
-            }
-            if (dias <= 0 || dias > 15) {
-                throw new IllegalArgumentException("Los días de arriendo deben estar entre 1 y 15.");
-            }
-
-            TituloArriendo modelo;
+            TituloArriendo entidad;
             if (tipo == TipoTitulo.ESTANDAR) {
-                FormatoPelicula formato = cmbFormato.getValue();
-                if (formato == null) {
-                    throw new IllegalArgumentException("Debes seleccionar un formato de película.");
-                }
-                if (tituloEnEdicion != null) {
-                    modelo = new FormatoEstandar(
-                            tituloEnEdicion.getIdTitulo(), codigo, pelicula, dias,
-                            tituloEnEdicion.getEstado(), socio, formato, chkEstreno.isSelected()
-                    );
-                } else {
-                    modelo = new FormatoEstandar(
-                            codigo, pelicula, dias, socio, formato, chkEstreno.isSelected()
-                    );
-                }
+                FormatoEstandar estandar = new FormatoEstandar();
+                estandar.setFormato(cmbFormato.getValue());
+                estandar.setEstrenoReciente(chkEstrenoReciente.isSelected());
+                entidad = estandar;
             } else {
-                TipoEdicion edicion = cmbTipoEdicion.getValue();
-                if (edicion == null) {
-                    throw new IllegalArgumentException("Debes seleccionar un tipo de edición.");
-                }
-                if (tituloEnEdicion != null) {
-                    modelo = new EdicionColeccionista(
-                            tituloEnEdicion.getIdTitulo(), codigo, pelicula, dias,
-                            tituloEnEdicion.getEstado(), socio, edicion, chkMaterialExtra.isSelected()
-                    );
-                } else {
-                    modelo = new EdicionColeccionista(
-                            codigo, pelicula, dias, socio, edicion, chkMaterialExtra.isSelected()
-                    );
-                }
+                EdicionColeccionista coleccionista = new EdicionColeccionista();
+                coleccionista.setTipoEdicion(cmbTipoEdicion.getValue());
+                coleccionista.setMaterialExtra(chkMaterialExtra.isSelected());
+                entidad = coleccionista;
             }
 
-            if (tituloEnEdicion != null) {
-                repository.actualizarTitulo(modelo);
+            entidad.setCodigo(codigo);
+            entidad.setNombrePelicula(pelicula);
+            entidad.setDiasArriendo(dias);
+            entidad.setEstado(tituloEditar != null ? tituloEditar.getEstado() : EstadoArriendo.RESERVADO);
+            entidad.setSocio(socio);
+
+            if (tituloEditar == null) {
+                repository.registrarTitulo(entidad);
             } else {
-                repository.registrarTitulo(modelo);
+                entidad.setIdTitulo(tituloEditar.getIdTitulo());
+                repository.actualizarTitulo(entidad);
             }
 
             guardadoExitoso = true;
             cerrarVentana();
-        } catch (IllegalArgumentException | SQLException e) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Validación / Persistencia", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación", e.getMessage());
+        } catch (SQLException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error de base de datos", e.getMessage());
         }
     }
 
@@ -224,20 +321,16 @@ public class FormController {
         cerrarVentana();
     }
 
-    public boolean isGuardadoExitoso() {
-        return guardadoExitoso;
-    }
-
     private void cerrarVentana() {
-        Stage stage = (Stage) txtCodigo.getScene().getWindow();
+        Stage stage = (Stage) btnCancelar.getScene().getWindow();
         stage.close();
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensaje);
-        alerta.showAndWait();
+        Alert alert = new Alert(tipo);
+        alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+        alert.showAndWait();
     }
 }

@@ -7,76 +7,71 @@ import cl.duoc.cineclubretro.dao.TituloArriendoDAOImpl;
 import cl.duoc.cineclubretro.model.EstadoArriendo;
 import cl.duoc.cineclubretro.model.Socio;
 import cl.duoc.cineclubretro.model.TituloArriendo;
+import cl.duoc.cineclubretro.util.ConexionBD;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class CineClubRepository {
+
+    public record CatalogoItem(String nombrePelicula, String tipoSugerido, String detalleSugerido) {}
+
     private final SocioDAO socioDAO;
-    private final TituloArriendoDAO tituloDAO;
-    private final List<TituloArriendo> cacheTitulos;
+    private final TituloArriendoDAO tituloArriendoDAO;
 
     public CineClubRepository() {
-        this(new SocioDAOImpl(), new TituloArriendoDAOImpl());
+        this.socioDAO = new SocioDAOImpl();
+        this.tituloArriendoDAO = new TituloArriendoDAOImpl();
     }
 
-    public CineClubRepository(SocioDAO socioDAO, TituloArriendoDAO tituloDAO) {
-        this.socioDAO = socioDAO;
-        this.tituloDAO = tituloDAO;
-        this.cacheTitulos = new ArrayList<>();
-    }
-
-    public int registrarSocio(Socio socio) throws SQLException {
-        return socioDAO.insertar(socio);
-    }
-
-    public List<Socio> obtenerTodosLosSocios() throws SQLException {
+    public List<Socio> obtenerSocios() throws SQLException {
         return socioDAO.listarTodos();
     }
 
-    public Optional<Socio> buscarSocioPorId(int idSocio) throws SQLException {
-        return socioDAO.buscarPorId(idSocio);
+    public List<TituloArriendo> obtenerTodosLosTitulos() throws SQLException {
+        return tituloArriendoDAO.listarTodos();
     }
 
     public int registrarTitulo(TituloArriendo titulo) throws SQLException {
-        int id = tituloDAO.insertar(titulo);
-        recargarTitulos();
-        return id;
-    }
-
-    public List<TituloArriendo> obtenerTodosLosTitulos() throws SQLException {
-        recargarTitulos();
-        return List.copyOf(cacheTitulos);
-    }
-
-    public boolean cambiarEstadoTitulo(int idTitulo, EstadoArriendo nuevoEstado) throws SQLException {
-        boolean actualizado = tituloDAO.actualizarEstado(idTitulo, nuevoEstado);
-        if (actualizado) {
-            recargarTitulos();
-        }
-        return actualizado;
+        return tituloArriendoDAO.insertar(titulo);
     }
 
     public boolean actualizarTitulo(TituloArriendo titulo) throws SQLException {
-        boolean ok = tituloDAO.actualizar(titulo);
-        if (ok) {
-            recargarTitulos();
-        }
-        return ok;
+        return tituloArriendoDAO.actualizar(titulo);
+    }
+
+    public boolean cambiarEstadoTitulo(int idTitulo, EstadoArriendo nuevoEstado) throws SQLException {
+        return tituloArriendoDAO.actualizarEstado(idTitulo, nuevoEstado);
     }
 
     public boolean eliminarTitulo(int idTitulo) throws SQLException {
-        boolean ok = tituloDAO.eliminar(idTitulo);
-        if (ok) {
-            recargarTitulos();
-        }
-        return ok;
+        return tituloArriendoDAO.eliminar(idTitulo);
     }
 
-    private void recargarTitulos() throws SQLException {
-        cacheTitulos.clear();
-        cacheTitulos.addAll(tituloDAO.listarTodos());
+    public List<CatalogoItem> obtenerCatalogoPeliculas() throws SQLException {
+        String sql = """
+                SELECT nombre_pelicula, tipo_sugerido, detalle_sugerido
+                FROM catalogo_pelicula
+                ORDER BY nombre_pelicula
+                """;
+        List<CatalogoItem> items = new ArrayList<>();
+
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                items.add(new CatalogoItem(
+                        rs.getString("nombre_pelicula"),
+                        rs.getString("tipo_sugerido"),
+                        rs.getString("detalle_sugerido")
+                ));
+            }
+        }
+        return items;
     }
 }
