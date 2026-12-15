@@ -9,14 +9,20 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -112,6 +118,205 @@ public class MainController {
     @FXML
     private void onNuevoArriendo() {
         abrirFormulario(null);
+    }
+
+    // =========================================================================
+    // 1. CREAR NUEVO SOCIO
+    // =========================================================================
+    @FXML
+    private void onNuevoSocio() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Registrar Nuevo Socio");
+        dialog.setHeaderText("Ingrese los datos del nuevo socio del videoclub");
+
+        ButtonType btnGuardar = new ButtonType("Guardar Socio", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(12);
+        grid.setPadding(new Insets(20, 40, 15, 20));
+
+        TextField txtRut = new TextField();
+        txtRut.setPromptText("Ej: 12345678-9 (máx 12)");
+
+        TextField txtNombreCompleto = new TextField();
+        txtNombreCompleto.setPromptText("Nombre y apellido");
+
+        TextField txtTelefono = new TextField();
+        txtTelefono.setPromptText("Ej: 912345678 (máx 9)");
+
+        grid.add(new Label("RUT *:"), 0, 0);
+        grid.add(txtRut, 1, 0);
+        grid.add(new Label("Nombre Completo *:"), 0, 1);
+        grid.add(txtNombreCompleto, 1, 1);
+        grid.add(new Label("Teléfono:"), 0, 2);
+        grid.add(txtTelefono, 1, 2);
+
+        dialog.getDialogPane().setContent(grid);
+
+        Optional<ButtonType> resultado = dialog.showAndWait();
+        if (resultado.isPresent() && resultado.get() == btnGuardar) {
+            String rut = txtRut.getText().trim();
+            String nombre = txtNombreCompleto.getText().trim();
+            String telefono = txtTelefono.getText().trim();
+
+            if (rut.isEmpty() || nombre.isEmpty()) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Campos obligatorios",
+                        "Debes ingresar al menos el RUT y el Nombre Completo del socio.");
+                return;
+            }
+
+            if (rut.length() > 12) {
+                mostrarAlerta(Alert.AlertType.WARNING, "RUT demasiado largo",
+                        "El RUT no puede superar los 12 caracteres (ingrésalo sin puntos).");
+                return;
+            }
+
+            if (telefono.length() > 9) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Teléfono demasiado largo",
+                        "El teléfono debe tener máximo 9 dígitos (ej: 912345678).");
+                return;
+            }
+
+            try {
+                repository.registrarSocio(rut, nombre, telefono);
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Socio Registrado",
+                        "El socio " + nombre + " fue registrado correctamente en la base de datos.");
+            } catch (SQLException e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Error al guardar socio",
+                        "No se pudo registrar el socio en MySQL:\n" + e.getMessage());
+            }
+        }
+    }
+
+    // =========================================================================
+    // 2. AGREGAR NUEVA PELÍCULA AL CATÁLOGO
+    // =========================================================================
+    @FXML
+    private void onNuevaPelicula() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Agregar Nueva Película");
+        dialog.setHeaderText("Ingrese los datos de la película para el catálogo");
+
+        ButtonType btnGuardar = new ButtonType("Guardar Película", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(12);
+        grid.setPadding(new Insets(20, 40, 15, 20));
+
+        TextField txtTitulo = new TextField();
+        txtTitulo.setPromptText("Ej: Volver al Futuro");
+
+        TextField txtGenero = new TextField();
+        txtGenero.setPromptText("Ej: Ciencia Ficción");
+
+        TextField txtAnio = new TextField();
+        txtAnio.setPromptText("Ej: 1985");
+
+        TextField txtStock = new TextField();
+        txtStock.setPromptText("Ej: 5");
+
+        grid.add(new Label("Título *:"), 0, 0);
+        grid.add(txtTitulo, 1, 0);
+        grid.add(new Label("Género *:"), 0, 1);
+        grid.add(txtGenero, 1, 1);
+        grid.add(new Label("Año:"), 0, 2);
+        grid.add(txtAnio, 1, 2);
+        grid.add(new Label("Stock disponible *:"), 0, 3);
+        grid.add(txtStock, 1, 3);
+
+        dialog.getDialogPane().setContent(grid);
+
+        Optional<ButtonType> resultado = dialog.showAndWait();
+        if (resultado.isPresent() && resultado.get() == btnGuardar) {
+            String titulo = txtTitulo.getText().trim();
+            String genero = txtGenero.getText().trim();
+            String anioStr = txtAnio.getText().trim();
+            String stockStr = txtStock.getText().trim();
+
+            if (titulo.isEmpty() || genero.isEmpty() || stockStr.isEmpty()) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Campos obligatorios",
+                        "Debes completar Título, Género y Stock.");
+                return;
+            }
+
+            try {
+                int anio = anioStr.isEmpty() ? 2000 : Integer.parseInt(anioStr);
+                int stock = Integer.parseInt(stockStr);
+
+                repository.registrarPelicula(titulo, genero, anio, stock);
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Película Agregada",
+                        "La película '" + titulo + "' se agregó al catálogo.");
+            } catch (NumberFormatException e) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Formato inválido",
+                        "El Año y el Stock deben ser números enteros.");
+            } catch (SQLException e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Error de Base de Datos",
+                        "No se pudo guardar la película:\n" + e.getMessage());
+            }
+        }
+    }
+
+    // =========================================================================
+    // 3. REGISTRAR NUEVO USUARIO DEL SISTEMA
+    // =========================================================================
+    @FXML
+    private void onNuevoUsuario() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Registrar Nuevo Usuario");
+        dialog.setHeaderText("Crear cuenta de acceso para operador o administrador");
+
+        ButtonType btnGuardar = new ButtonType("Crear Usuario", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(12);
+        grid.setPadding(new Insets(20, 40, 15, 20));
+
+        TextField txtUsername = new TextField();
+        txtUsername.setPromptText("Ej: jperez");
+
+        PasswordField txtPassword = new PasswordField();
+        txtPassword.setPromptText("Contraseña");
+
+        ComboBox<String> cmbRol = new ComboBox<>();
+        cmbRol.getItems().addAll("OPERADOR", "ADMIN");
+        cmbRol.setValue("OPERADOR");
+
+        grid.add(new Label("Usuario *:"), 0, 0);
+        grid.add(txtUsername, 1, 0);
+        grid.add(new Label("Contraseña *:"), 0, 1);
+        grid.add(txtPassword, 1, 1);
+        grid.add(new Label("Rol *:"), 0, 2);
+        grid.add(cmbRol, 1, 2);
+
+        dialog.getDialogPane().setContent(grid);
+
+        Optional<ButtonType> resultado = dialog.showAndWait();
+        if (resultado.isPresent() && resultado.get() == btnGuardar) {
+            String username = txtUsername.getText().trim();
+            String password = txtPassword.getText().trim();
+            String rol = cmbRol.getValue();
+
+            if (username.isEmpty() || password.isEmpty()) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Campos obligatorios",
+                        "Debes ingresar un nombre de usuario y una contraseña.");
+                return;
+            }
+
+            try {
+                repository.registrarUsuario(username, password, rol);
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Usuario Creado",
+                        "El usuario '" + username + "' (" + rol + ") fue registrado con éxito.");
+            } catch (SQLException e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Error de Base de Datos",
+                        "No se pudo crear el usuario:\n" + e.getMessage());
+            }
+        }
     }
 
     @FXML

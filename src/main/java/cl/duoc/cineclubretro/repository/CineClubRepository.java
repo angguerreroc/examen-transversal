@@ -74,4 +74,56 @@ public class CineClubRepository {
         }
         return items;
     }
+
+    // =========================================================================
+    // NUEVOS MÉTODOS DE REGISTRO (SOCIOS, PELÍCULAS Y USUARIOS)
+    // =========================================================================
+
+    public void registrarSocio(String rut, String nombreCompleto, String telefono) throws SQLException {
+        String sql = "INSERT INTO socio (rut, nombre_completo, telefono) VALUES (?, ?, ?)";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, rut);
+            ps.setString(2, nombreCompleto);
+            ps.setString(3, telefono);
+            ps.executeUpdate();
+        }
+    }
+
+    public void registrarPelicula(String titulo, String genero, int anio, int stock) throws SQLException {
+        // Adaptado a las columnas reales de catalogo_pelicula vistas en obtenerCatalogoPeliculas()
+        String sql = "INSERT INTO catalogo_pelicula (nombre_pelicula, tipo_sugerido, detalle_sugerido) VALUES (?, ?, ?)";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, titulo);
+            ps.setString(2, "ESTANDAR");
+            ps.setString(3, genero + " (" + anio + ") - Stock: " + stock);
+            ps.executeUpdate();
+        }
+    }
+
+    public void registrarUsuario(String username, String password, String rol) throws SQLException {
+        // Crea la tabla usuario automáticamente si aún no existe en cineclub_retro.sql
+        String sqlCrearTabla = """
+                CREATE TABLE IF NOT EXISTS usuario (
+                    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+                    username VARCHAR(50) NOT NULL UNIQUE,
+                    password VARCHAR(100) NOT NULL,
+                    rol VARCHAR(30) NOT NULL
+                )
+                """;
+        String sqlInsert = "INSERT INTO usuario (username, password, rol) VALUES (?, ?, ?)";
+
+        try (Connection conn = ConexionBD.getConexion()) {
+            try (PreparedStatement psTabla = conn.prepareStatement(sqlCrearTabla)) {
+                psTabla.execute();
+            }
+            try (PreparedStatement psInsert = conn.prepareStatement(sqlInsert)) {
+                psInsert.setString(1, username);
+                psInsert.setString(2, password);
+                psInsert.setString(3, rol);
+                psInsert.executeUpdate();
+            }
+        }
+    }
 }

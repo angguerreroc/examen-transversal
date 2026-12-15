@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="640.0" prefWidth="1040.0" stylesheets="@estilos.css"
+<BorderPane prefHeight="660.0" prefWidth="1200.0" stylesheets="@estilos.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="cl.duoc.cineclubretro.controller.MainController">
 
@@ -29,13 +29,19 @@
                 <Insets bottom="16.0" left="24.0" right="24.0" top="16.0" />
             </padding>
 
-            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="panel-card">
+            <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="panel-card">
                 <Label text="Buscar:" />
-                <TextField fx:id="txtBuscar" prefWidth="340.0"
-                           promptText="Código (PEL-001), RUT o nombre del socio..." />
+                <TextField fx:id="txtBuscar" prefWidth="230.0"
+                           promptText="Código (PEL-001), RUT o socio..." />
                 <Region HBox.hgrow="ALWAYS" />
                 <Button fx:id="btnNuevo" onAction="#onNuevoArriendo" styleClass="btn-primario"
                         text="+ Nuevo Arriendo" />
+                <Button fx:id="btnNuevoSocio" onAction="#onNuevoSocio"
+                        text="+ Nuevo Socio" />
+                <Button fx:id="btnNuevaPelicula" onAction="#onNuevaPelicula"
+                        text="+ Nueva Película" />
+                <Button fx:id="btnNuevoUsuario" onAction="#onNuevoUsuario"
+                        text="+ Nuevo Usuario" />
                 <Button fx:id="btnEditar" onAction="#onEditarArriendo" text="Editar" />
                 <Button fx:id="btnDevolver" onAction="#onProcesarDevolucion" text="Devolver" />
                 <Button fx:id="btnEliminar" onAction="#onEliminarArriendo" styleClass="btn-peligro"
