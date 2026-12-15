@@ -14,6 +14,7 @@ import java.util.Optional;
 
 public class SocioDAOImpl implements SocioDAO {
 
+    @Override
     public int insertar(Socio socio) throws SQLException {
         String sql = "INSERT INTO socio (rut, nombre_completo, telefono) VALUES (?, ?, ?)";
 
@@ -23,7 +24,11 @@ public class SocioDAOImpl implements SocioDAO {
             ps.setString(1, socio.getRut());
             ps.setString(2, socio.getNombreCompleto());
             ps.setString(3, socio.getTelefono());
-            ps.executeUpdate();
+
+            int filasAfectadas = ps.executeUpdate();
+            if (filasAfectadas == 0) {
+                return 0;
+            }
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -36,6 +41,7 @@ public class SocioDAOImpl implements SocioDAO {
         return 0;
     }
 
+    @Override
     public Optional<Socio> buscarPorId(int idSocio) throws SQLException {
         String sql = "SELECT id_socio, rut, nombre_completo, telefono FROM socio WHERE id_socio = ?";
 
@@ -52,6 +58,7 @@ public class SocioDAOImpl implements SocioDAO {
         return Optional.empty();
     }
 
+    @Override
     public List<Socio> listarTodos() throws SQLException {
         String sql = "SELECT id_socio, rut, nombre_completo, telefono FROM socio ORDER BY nombre_completo";
         List<Socio> socios = new ArrayList<>();
@@ -67,6 +74,7 @@ public class SocioDAOImpl implements SocioDAO {
         return socios;
     }
 
+    @Override
     public boolean actualizar(Socio socio) throws SQLException {
         String sql = "UPDATE socio SET rut = ?, nombre_completo = ?, telefono = ? WHERE id_socio = ?";
 
@@ -77,10 +85,12 @@ public class SocioDAOImpl implements SocioDAO {
             ps.setString(2, socio.getNombreCompleto());
             ps.setString(3, socio.getTelefono());
             ps.setInt(4, socio.getIdSocio());
-            return ps.executeUpdate() > 0;
+            int filasAfectadas = ps.executeUpdate();
+            return filasAfectadas > 0;
         }
     }
 
+    @Override
     public boolean eliminar(int idSocio) throws SQLException {
         String sql = "DELETE FROM socio WHERE id_socio = ?";
 
@@ -88,7 +98,8 @@ public class SocioDAOImpl implements SocioDAO {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idSocio);
-            return ps.executeUpdate() > 0;
+            int filasAfectadas = ps.executeUpdate();
+            return filasAfectadas > 0;
         }
     }
 
