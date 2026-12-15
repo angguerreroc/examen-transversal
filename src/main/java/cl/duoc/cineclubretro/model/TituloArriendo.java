@@ -36,6 +36,17 @@ public abstract class TituloArriendo implements Devoluble {
 
     public abstract double calcularTarifaTotal();
 
+    // Sobrecarga funcional: aplica un porcentaje de descuento valido (0 a 100) sobre la tarifa total base
+    public double calcularTarifaTotal(double porcentajeDescuento) {
+        if (Double.isNaN(porcentajeDescuento) || Double.isInfinite(porcentajeDescuento)
+                || porcentajeDescuento < 0.0 || porcentajeDescuento > 100.0) {
+            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 100.");
+        }
+        double tarifaBase = calcularTarifaTotal();
+        double montoDescuento = tarifaBase * (porcentajeDescuento / 100.0);
+        return Math.max(0.0, tarifaBase - montoDescuento);
+    }
+
     public abstract String getDetalleEspecifico();
 
     @Override

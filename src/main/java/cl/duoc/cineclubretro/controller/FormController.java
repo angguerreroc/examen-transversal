@@ -207,12 +207,45 @@ public class FormController {
             });
 
             cmbCatalogo.valueProperty().addListener((obs, anterior, seleccionado) -> {
-                if (seleccionado != null && txtPelicula != null) {
-                    txtPelicula.setText(seleccionado.nombrePelicula());
+                if (seleccionado != null) {
+                    if (txtPelicula != null) {
+                        txtPelicula.setText(seleccionado.nombrePelicula());
+                    }
+                    aplicarSugerenciaCatalogo(seleccionado);
                 }
             });
         } catch (SQLException e) {
             mostrarAlerta(Alert.AlertType.WARNING, "Catálogo", "No se pudo cargar el catálogo: " + e.getMessage());
+        }
+    }
+
+    private void aplicarSugerenciaCatalogo(CineClubRepository.CatalogoItem item) {
+        if (item == null || cmbTipoTitulo == null) {
+            return;
+        }
+        String tipoUpper = item.tipoSugerido() == null ? "" : item.tipoSugerido().trim().toUpperCase();
+        String detalleUpper = item.detalleSugerido() == null ? "" : item.detalleSugerido().trim().toUpperCase();
+
+        if ("COLECCIONISTA".equals(tipoUpper)) {
+            cmbTipoTitulo.setValue(TipoTitulo.COLECCIONISTA);
+            if (cmbTipoEdicion != null) {
+                if (detalleUpper.contains("STEELBOOK")) {
+                    cmbTipoEdicion.setValue(TipoEdicion.STEELBOOK);
+                } else if (detalleUpper.contains("EXTENDIDA")) {
+                    cmbTipoEdicion.setValue(TipoEdicion.EDICION_EXTENDIDA);
+                } else if (detalleUpper.contains("BOX")) {
+                    cmbTipoEdicion.setValue(TipoEdicion.BOX_SET);
+                }
+            }
+        } else {
+            cmbTipoTitulo.setValue(TipoTitulo.ESTANDAR);
+            if (cmbFormato != null) {
+                if (detalleUpper.contains("BLU")) {
+                    cmbFormato.setValue(FormatoPelicula.BLU_RAY);
+                } else {
+                    cmbFormato.setValue(FormatoPelicula.DVD);
+                }
+            }
         }
     }
 
@@ -322,8 +355,9 @@ public class FormController {
     }
 
     private void cerrarVentana() {
-        Stage stage = (Stage) btnCancelar.getScene().getWindow();
-        stage.close();
+        if (btnCancelar != null && btnCancelar.getScene() != null && btnCancelar.getScene().getWindow() instanceof Stage stage) {
+            stage.close();
+        }
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {

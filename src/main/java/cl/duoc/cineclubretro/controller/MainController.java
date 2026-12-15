@@ -87,7 +87,7 @@ public class MainController {
                 } else {
                     setText(estado);
                     switch (estado.toUpperCase()) {
-                        case "ACTIVO" -> setStyle("-fx-text-fill: #B45309; -fx-font-weight: bold;");
+                        case "RESERVADO", "ARRENDADO", "ACTIVO" -> setStyle("-fx-text-fill: #B45309; -fx-font-weight: bold;");
                         case "DEVUELTO" -> setStyle("-fx-text-fill: #15803D; -fx-font-weight: bold;");
                         case "EN_REVISION" -> setStyle("-fx-text-fill: #B91C1C; -fx-font-weight: bold;");
                         default -> setStyle("");
@@ -167,7 +167,7 @@ public class MainController {
         grid.add(txtRut, 1, 0);
         grid.add(new Label("Nombre Completo *:"), 0, 1);
         grid.add(txtNombreCompleto, 1, 1);
-        grid.add(new Label("Teléfono:"), 0, 2);
+        grid.add(new Label("Teléfono *:"), 0, 2);
         grid.add(txtTelefono, 1, 2);
 
         dialog.getDialogPane().setContent(grid);
@@ -178,21 +178,9 @@ public class MainController {
             String nombre = txtNombreCompleto.getText().trim();
             String telefono = txtTelefono.getText().trim();
 
-            if (rut.isEmpty() || nombre.isEmpty()) {
+            if (rut.isEmpty() || nombre.isEmpty() || telefono.isEmpty()) {
                 mostrarAlerta(Alert.AlertType.WARNING, "Campos obligatorios",
-                        "Debes ingresar al menos el RUT y el Nombre Completo del socio.");
-                return;
-            }
-
-            if (rut.length() > 12) {
-                mostrarAlerta(Alert.AlertType.WARNING, "RUT demasiado largo",
-                        "El RUT no puede superar los 12 caracteres (ingrésalo sin puntos).");
-                return;
-            }
-
-            if (telefono.length() > 9) {
-                mostrarAlerta(Alert.AlertType.WARNING, "Teléfono demasiado largo",
-                        "El teléfono debe tener máximo 9 dígitos (ej: 912345678).");
+                        "Debes ingresar RUT, Nombre Completo y Teléfono del socio.");
                 return;
             }
 
@@ -200,6 +188,8 @@ public class MainController {
                 repository.registrarSocio(rut, nombre, telefono);
                 mostrarAlerta(Alert.AlertType.INFORMATION, "Socio Registrado",
                         "El socio " + nombre + " fue registrado correctamente en la base de datos.");
+            } catch (IllegalArgumentException e) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Datos inválidos", e.getMessage());
             } catch (SQLException e) {
                 mostrarAlerta(Alert.AlertType.ERROR, "Error al guardar socio",
                         "No se pudo registrar el socio en MySQL:\n" + e.getMessage());

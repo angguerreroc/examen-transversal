@@ -38,7 +38,11 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                     ps.setString(4, titulo.getEstado().getEtiquetaSql());
                     ps.setString(5, titulo.getTipoTitulo().getValorSql());
                     ps.setInt(6, titulo.getSocio().getIdSocio());
-                    ps.executeUpdate();
+
+                    int filasAfectadas = ps.executeUpdate();
+                    if (filasAfectadas == 0) {
+                        throw new SQLException("No se inserto ninguna fila en titulo_arriendo.");
+                    }
 
                     try (ResultSet rs = ps.getGeneratedKeys()) {
                         if (!rs.next()) {
@@ -121,9 +125,13 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                     filasBase = ps.executeUpdate();
                 }
 
+                if (filasBase == 0) {
+                    throw new SQLException("No se encontro el titulo a actualizar con ID: " + titulo.getIdTitulo());
+                }
+
                 actualizarDetalleSubtipo(conn, titulo);
                 conn.commit();
-                return filasBase > 0;
+                return true;
             } catch (SQLException ex) {
                 conn.rollback();
                 throw ex;
@@ -155,7 +163,9 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                 ps.setInt(1, idTitulo);
                 ps.setString(2, estandar.getFormato().getValorSql());
                 ps.setBoolean(3, estandar.isEstrenoReciente());
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("No se inserto el detalle de formato_estandar.");
+                }
             }
         } else if (titulo instanceof EdicionColeccionista coleccionista) {
             String sqlColeccionista = """
@@ -166,7 +176,9 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                 ps.setInt(1, idTitulo);
                 ps.setString(2, coleccionista.getTipoEdicion().getValorSql());
                 ps.setBoolean(3, coleccionista.isMaterialExtra());
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("No se inserto el detalle de edicion_coleccionista.");
+                }
             }
         }
     }
@@ -178,7 +190,9 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                 ps.setString(1, estandar.getFormato().getValorSql());
                 ps.setBoolean(2, estandar.isEstrenoReciente());
                 ps.setInt(3, titulo.getIdTitulo());
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("No se actualizo el detalle de formato_estandar.");
+                }
             }
         } else if (titulo instanceof EdicionColeccionista coleccionista) {
             String sql = "UPDATE edicion_coleccionista SET tipo_edicion = ?, material_extra = ? WHERE id_titulo = ?";
@@ -186,7 +200,9 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                 ps.setString(1, coleccionista.getTipoEdicion().getValorSql());
                 ps.setBoolean(2, coleccionista.isMaterialExtra());
                 ps.setInt(3, titulo.getIdTitulo());
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("No se actualizo el detalle de edicion_coleccionista.");
+                }
             }
         }
     }

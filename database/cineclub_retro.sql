@@ -4,6 +4,13 @@ CREATE DATABASE IF NOT EXISTS cineclub_retro
 
 USE cineclub_retro;
 
+CREATE TABLE IF NOT EXISTS usuario (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(100) NOT NULL,
+    rol VARCHAR(30) NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS socio (
     id_socio INT AUTO_INCREMENT PRIMARY KEY,
     rut VARCHAR(12) NOT NULL UNIQUE,
@@ -52,15 +59,20 @@ CREATE TABLE IF NOT EXISTS edicion_coleccionista (
 CREATE TABLE IF NOT EXISTS catalogo_pelicula (
     id_pelicula INT AUTO_INCREMENT PRIMARY KEY,
     nombre_pelicula VARCHAR(120) NOT NULL UNIQUE,
-    anio_estreno INT NOT NULL,
+    anio_estreno INT NOT NULL DEFAULT 2000,
     tipo_sugerido VARCHAR(20) NOT NULL,
-    detalle_sugerido VARCHAR(40) NOT NULL,
+    detalle_sugerido VARCHAR(120) NOT NULL,
     stock_disponible INT NOT NULL DEFAULT 2
 );
 
 -- =========================================================================
 -- DATOS INICIALES (SEED DATA) PARA PRUEBAS EN CUALQUIER EQUIPO
 -- =========================================================================
+
+INSERT IGNORE INTO usuario (username, password, rol)
+VALUES
+    ('admin', 'admin123', 'ADMIN'),
+    ('operador', 'operador123', 'OPERADOR');
 
 INSERT IGNORE INTO socio (id_socio, rut, nombre_completo, telefono)
 VALUES
@@ -71,6 +83,6 @@ INSERT IGNORE INTO catalogo_pelicula (nombre_pelicula, anio_estreno, tipo_sugeri
 VALUES
     ('MI POBRE ANGELITO', 1990, 'ESTANDAR', 'DVD', 3),
     ('MATRIX', 1999, 'COLECCIONISTA', 'EDICION_EXTENDIDA', 2),
-    ('VOLVER AL FUTURO', 1985, 'ESTANDAR', 'VHS', 2),
+    ('VOLVER AL FUTURO', 1985, 'ESTANDAR', 'DVD', 2),
     ('CAZAFANTASMAS', 1984, 'ESTANDAR', 'DVD', 2),
     ('JURASSIC PARK', 1993, 'COLECCIONISTA', 'STEELBOOK', 2);
