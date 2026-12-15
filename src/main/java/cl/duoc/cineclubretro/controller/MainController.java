@@ -19,6 +19,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -75,6 +76,25 @@ public class MainController {
         colTarifa.setCellValueFactory(cell -> new SimpleStringProperty(
                 formatoMoneda.format(cell.getValue().calcularTarifaTotal())
         ));
+
+        colEstado.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String estado, boolean empty) {
+                super.updateItem(estado, empty);
+                if (empty || estado == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(estado);
+                    switch (estado.toUpperCase()) {
+                        case "ACTIVO" -> setStyle("-fx-text-fill: #B45309; -fx-font-weight: bold;");
+                        case "DEVUELTO" -> setStyle("-fx-text-fill: #15803D; -fx-font-weight: bold;");
+                        case "EN_REVISION" -> setStyle("-fx-text-fill: #B91C1C; -fx-font-weight: bold;");
+                        default -> setStyle("");
+                    }
+                }
+            }
+        });
     }
 
     private void configurarBusquedaTiempoReal() {
@@ -120,9 +140,6 @@ public class MainController {
         abrirFormulario(null);
     }
 
-    // =========================================================================
-    // 1. CREAR NUEVO SOCIO
-    // =========================================================================
     @FXML
     private void onNuevoSocio() {
         Dialog<ButtonType> dialog = new Dialog<>();
@@ -190,9 +207,6 @@ public class MainController {
         }
     }
 
-    // =========================================================================
-    // 2. AGREGAR NUEVA PELÍCULA AL CATÁLOGO
-    // =========================================================================
     @FXML
     private void onNuevaPelicula() {
         Dialog<ButtonType> dialog = new Dialog<>();
@@ -260,9 +274,6 @@ public class MainController {
         }
     }
 
-    // =========================================================================
-    // 3. REGISTRAR NUEVO USUARIO DEL SISTEMA
-    // =========================================================================
     @FXML
     private void onNuevoUsuario() {
         Dialog<ButtonType> dialog = new Dialog<>();
