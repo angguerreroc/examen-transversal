@@ -57,10 +57,14 @@ public class Socio {
     }
 
     public void setTelefono(String telefono) {
-        if (telefono == null || telefono.isBlank() || telefono.trim().length() > 9) {
-            throw new IllegalArgumentException("El telefono es obligatorio y no puede superar 9 caracteres.");
+        if (telefono == null) {
+            throw new IllegalArgumentException("El telefono es obligatorio.");
         }
-        this.telefono = telefono.trim();
+        String limpio = telefono.trim();
+        if (!limpio.matches("\\d{9}")) {
+            throw new IllegalArgumentException("El telefono debe contener exactamente 9 digitos numericos.");
+        }
+        this.telefono = limpio;
     }
 
     @Override

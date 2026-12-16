@@ -1,6 +1,7 @@
 package cl.duoc.cineclubretro.controller;
 
 import cl.duoc.cineclubretro.HelloApplication;
+import cl.duoc.cineclubretro.model.EstadoArriendo;
 import cl.duoc.cineclubretro.model.TituloArriendo;
 import cl.duoc.cineclubretro.repository.CineClubRepository;
 import javafx.beans.property.SimpleStringProperty;
@@ -15,6 +16,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -24,6 +26,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -161,7 +164,7 @@ public class MainController {
         txtNombreCompleto.setPromptText("Nombre y apellido");
 
         TextField txtTelefono = new TextField();
-        txtTelefono.setPromptText("Ej: 912345678 (máx 9)");
+        txtTelefono.setPromptText("Ej: 912345678 (9 dígitos)");
 
         grid.add(new Label("RUT *:"), 0, 0);
         grid.add(txtRut, 1, 0);
@@ -360,25 +363,93 @@ public class MainController {
         TituloArriendo seleccionado = tblTitulos.getSelectionModel().getSelectedItem();
         if (seleccionado == null) {
             mostrarAlerta(Alert.AlertType.WARNING, "Selección requerida",
-                    "Selecciona un arriendo de la tabla para procesar su devolución.");
+                    "Selecciona un arriendo de la tabla para gestionar su estado o devolución.");
             return;
         }
 
-        if (!seleccionado.puedeDevolverse()) {
+        if (seleccionado.getEstado() == EstadoArriendo.DEVUELTO) {
             mostrarAlerta(Alert.AlertType.WARNING, "Operación no permitida",
-                    "El título ya fue devuelto o no se encuentra en un estado devolvible.");
+                    "El título ya se encuentra en estado DEVUELTO.");
             return;
         }
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        // Si está en RESERVADO, permite marcarlo como ARRENDADO o procesarlo directamente
+        if (seleccionado.getEstado() == EstadoArriendo.RESERVADO) {
+            Alert flujoReserva = new Alert(Alert.AlertType.CONFIRMATION);
+            flujoReserva.setTitle("Gestionar Reserva");
+            flujoReserva.setHeaderText("Título reservado: " + seleccionado.getCodigo() + " - " + seleccionado.getNombrePelicula());
+            flujoReserva.setContentText("¿Deseas entregar la película al socio (Arrendado) o registrar su devolución?");
+
+            ButtonType btnEntregar = new ButtonType("Marcar como Arrendado");
+            ButtonType btnDevolver = new ButtonType("Procesar Devolución");
+            ButtonType btnCancelar = ButtonType.CANCEL;
+            flujoReserva.getButtonTypes().setAll(btnEntregar, btnDevolver, btnCancelar);
+
+            Optional<ButtonType> opReserva = flujoReserva.showAndWait();
+            if (opReserva.isEmpty() || opReserva.get() == btnCancelar) {
+                return;
+            }
+            if (opReserva.get() == btnEntregar) {
+                try {
+                    boolean actualizado = repository.cambiarEstadoTitulo(seleccionado.getIdTitulo(), EstadoArriendo.ARRENDADO);
+                    if (!actualizado) {
+                        mostrarAlerta(Alert.AlertType.WARNING, "Sin cambios", "No se pudo actualizar el estado a ARRENDADO.");
+                    }
+                    cargarDatosDesdeBD();
+                } catch (SQLException e) {
+                    mostrarAlerta(Alert.AlertType.ERROR, "Error de Base de Datos", e.getMessage());
+                }
+                return;
+            }
+        }
+
+        // Si está en EN_REVISION, permite finalizar como DEVUELTO y emitir recibo
+        if (seleccionado.getEstado() == EstadoArriendo.EN_REVISION) {
+            CheckBox chkAtrasadoRev = new CheckBox("¿Hubo retraso en la entrega?");
+            Dialog<ButtonType> dlgRev = new Dialog<>();
+            dlgRev.setTitle("Finalizar Revisión");
+            dlgRev.setHeaderText("Cerrar revisión de " + seleccionado.getCodigo() + " - " + seleccionado.getNombrePelicula());
+            VBox boxRev = new VBox(10, new Label("El título pasará a estado DEVUELTO."), chkAtrasadoRev);
+            boxRev.setPadding(new Insets(15));
+            dlgRev.getDialogPane().setContent(boxRev);
+            dlgRev.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+            Optional<ButtonType> respRev = dlgRev.showAndWait();
+            if (respRev.isPresent() && respRev.get() == ButtonType.OK) {
+                try {
+                    seleccionado.setEstado(EstadoArriendo.DEVUELTO);
+                    boolean actualizado = repository.cambiarEstadoTitulo(seleccionado.getIdTitulo(), EstadoArriendo.DEVUELTO);
+                    if (!actualizado) {
+                        mostrarAlerta(Alert.AlertType.WARNING, "Sin cambios", "No se pudo actualizar el estado a DEVUELTO.");
+                        return;
+                    }
+                    String recibo = seleccionado.generarReciboDevolucion(chkAtrasadoRev.isSelected());
+                    cargarDatosDesdeBD();
+                    mostrarAlerta(Alert.AlertType.INFORMATION, "Recibo de Devolución", recibo);
+                } catch (SQLException e) {
+                    mostrarAlerta(Alert.AlertType.ERROR, "Error de Base de Datos", e.getMessage());
+                }
+            }
+            return;
+        }
+
+        // Devolución desde ARRENDADO (o directa desde RESERVADO)
+        Dialog<ButtonType> confirm = new Dialog<>();
         confirm.setTitle("Procesar Devolución");
         confirm.setHeaderText("Devolución de " + seleccionado.getCodigo() + " - " + seleccionado.getNombrePelicula());
-        confirm.setContentText("¿El disco/caja requiere revisión técnica antes de volver al catálogo?");
+
+        CheckBox chkAtrasado = new CheckBox("Entrega con atraso");
+        VBox contenido = new VBox(12,
+                new Label("¿El disco/caja requiere revisión técnica antes de marcarlo como devuelto?"),
+                chkAtrasado
+        );
+        contenido.setPadding(new Insets(15));
+        confirm.getDialogPane().setContent(contenido);
 
         ButtonType btnNormal = new ButtonType("Devolución normal");
         ButtonType btnRevision = new ButtonType("Enviar a revisión");
         ButtonType btnCancelar = ButtonType.CANCEL;
-        confirm.getButtonTypes().setAll(btnNormal, btnRevision, btnCancelar);
+        confirm.getDialogPane().getButtonTypes().setAll(btnNormal, btnRevision, btnCancelar);
 
         Optional<ButtonType> resultado = confirm.showAndWait();
         if (resultado.isEmpty() || resultado.get() == btnCancelar) {
@@ -386,10 +457,18 @@ public class MainController {
         }
 
         boolean enviarRevision = resultado.get() == btnRevision;
+        boolean atrasado = chkAtrasado.isSelected();
+
         try {
             seleccionado.procesarDevolucion(enviarRevision);
-            repository.cambiarEstadoTitulo(seleccionado.getIdTitulo(), seleccionado.getEstado());
+            boolean actualizado = repository.cambiarEstadoTitulo(seleccionado.getIdTitulo(), seleccionado.getEstado());
+            if (!actualizado) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Sin cambios", "No se pudo actualizar el estado en la base de datos.");
+                return;
+            }
+            String recibo = seleccionado.generarReciboDevolucion(atrasado);
             cargarDatosDesdeBD();
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Recibo de Devolución", recibo);
         } catch (IllegalStateException | SQLException e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Error al devolver", e.getMessage());
         }
@@ -412,7 +491,11 @@ public class MainController {
         Optional<ButtonType> respuesta = confirm.showAndWait();
         if (respuesta.isPresent() && respuesta.get() == ButtonType.OK) {
             try {
-                repository.eliminarTitulo(seleccionado.getIdTitulo());
+                boolean eliminado = repository.eliminarTitulo(seleccionado.getIdTitulo());
+                if (!eliminado) {
+                    mostrarAlerta(Alert.AlertType.WARNING, "Sin cambios",
+                            "El registro ya no existía en la base de datos.");
+                }
                 cargarDatosDesdeBD();
             } catch (SQLException e) {
                 mostrarAlerta(Alert.AlertType.ERROR, "Error al eliminar",

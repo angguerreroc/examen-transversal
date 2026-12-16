@@ -3,8 +3,9 @@ package cl.duoc.cineclubretro.model;
 import java.util.Objects;
 
 public class FormatoEstandar extends TituloArriendo {
-    private static final double TARIFA_DIA_ESTANDAR = 1500.0;
-    private static final double RECARGO_ESTRENO_POR_DIA = 500.0;
+    private static final double TARIFA_DIA_BASE = 2000.0;
+    private static final double RECARGO_DIA_BLU_RAY = 1000.0;
+    private static final double RECARGO_DIA_ESTRENO = 1500.0;
 
     private FormatoPelicula formato;
     private boolean estrenoReciente;
@@ -42,13 +43,32 @@ public class FormatoEstandar extends TituloArriendo {
 
     @Override
     public double calcularTarifaTotal() {
-        double tarifaDiaria = TARIFA_DIA_ESTANDAR + (estrenoReciente ? RECARGO_ESTRENO_POR_DIA : 0.0);
+        double tarifaDiaria = TARIFA_DIA_BASE;
+        if (formato == FormatoPelicula.BLU_RAY) {
+            tarifaDiaria += RECARGO_DIA_BLU_RAY;
+        }
+        if (estrenoReciente) {
+            tarifaDiaria += RECARGO_DIA_ESTRENO;
+        }
         return tarifaDiaria * getDiasArriendo();
     }
 
     @Override
     public String getDetalleEspecifico() {
         return formato.name() + (estrenoReciente ? " (Estreno reciente)" : " (Catálogo)");
+    }
+
+    @Override
+    public String generarReciboDevolucion(boolean atrasado) {
+        return "RECIBO DEVOLUCIÓN - FORMATO ESTÁNDAR\n"
+                + "Código: " + getCodigo() + "\n"
+                + "Película: " + getNombrePelicula() + "\n"
+                + "Socio: " + (getSocio() != null ? getSocio().getNombreCompleto() : "N/A") + "\n"
+                + "Detalle: " + getDetalleEspecifico() + "\n"
+                + "Días de arriendo: " + getDiasArriendo() + "\n"
+                + "Estado actual: " + getEstado() + "\n"
+                + "Entrega con atraso: " + (atrasado ? "SÍ" : "NO") + "\n"
+                + "Total calculado: $" + String.format("%.0f", calcularTarifaTotal());
     }
 
     public FormatoPelicula getFormato() {

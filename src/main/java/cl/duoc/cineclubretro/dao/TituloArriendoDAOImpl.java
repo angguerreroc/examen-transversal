@@ -58,6 +58,9 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
                 return idGenerado;
             } catch (SQLException ex) {
                 conn.rollback();
+                if ("23000".equals(ex.getSQLState()) || ex.getErrorCode() == 1062) {
+                    throw new SQLException("El codigo '" + titulo.getCodigo() + "' ya existe en la base de datos.", ex);
+                }
                 throw ex;
             } finally {
                 conn.setAutoCommit(true);
@@ -150,6 +153,30 @@ public class TituloArriendoDAOImpl implements TituloArriendoDAO {
 
             ps.setInt(1, idTitulo);
             return ps.executeUpdate() > 0;
+        }
+    }
+
+    @Override
+    public int contarActivosPorSocio(int idSocio) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM titulo_arriendo WHERE id_socio = ? AND estado <> 'Devuelto'";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idSocio);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    @Override
+    public int contarActivosPorTipo(TipoTitulo tipoTitulo) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM titulo_arriendo WHERE tipo_titulo = ? AND estado <> 'Devuelto'";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tipoTitulo.getValorSql());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
         }
     }
 

@@ -8,6 +8,7 @@ import cl.duoc.cineclubretro.dao.TituloArriendoDAO;
 import cl.duoc.cineclubretro.dao.TituloArriendoDAOImpl;
 import cl.duoc.cineclubretro.model.EstadoArriendo;
 import cl.duoc.cineclubretro.model.Socio;
+import cl.duoc.cineclubretro.model.TipoTitulo;
 import cl.duoc.cineclubretro.model.TituloArriendo;
 
 import java.sql.SQLException;
@@ -15,6 +16,10 @@ import java.util.List;
 import java.util.Objects;
 
 public class CineClubRepository {
+
+    public static final int MAX_ACTIVOS_POR_SOCIO = 3;
+    public static final int MAX_ACTIVOS_ESTANDAR = 10;
+    public static final int MAX_ACTIVOS_COLECCIONISTA = 6;
 
     public record CatalogoItem(String nombrePelicula, String tipoSugerido, String detalleSugerido) {}
 
@@ -45,7 +50,31 @@ public class CineClubRepository {
     }
 
     public int registrarTitulo(TituloArriendo titulo) throws SQLException {
+        Objects.requireNonNull(titulo, "El titulo es obligatorio.");
+        validarReglasCapacidadYLimites(titulo);
         return tituloArriendoDAO.insertar(titulo);
+    }
+
+    private void validarReglasCapacidadYLimites(TituloArriendo titulo) throws SQLException {
+        if (titulo.getEstado() == EstadoArriendo.DEVUELTO) {
+            return;
+        }
+
+        int activosSocio = tituloArriendoDAO.contarActivosPorSocio(titulo.getSocio().getIdSocio());
+        if (activosSocio >= MAX_ACTIVOS_POR_SOCIO) {
+            throw new IllegalArgumentException(
+                    "Regla R2: El socio ya tiene " + activosSocio + " títulos activos (máximo permitido: " + MAX_ACTIVOS_POR_SOCIO + ")."
+            );
+        }
+
+        TipoTitulo tipo = titulo.getTipoTitulo();
+        int activosTipo = tituloArriendoDAO.contarActivosPorTipo(tipo);
+        int limiteTipo = (tipo == TipoTitulo.ESTANDAR) ? MAX_ACTIVOS_ESTANDAR : MAX_ACTIVOS_COLECCIONISTA;
+        if (activosTipo >= limiteTipo) {
+            throw new IllegalArgumentException(
+                    "Regla R3: Se alcanzó la capacidad máxima de " + limiteTipo + " copias activas para tipo " + tipo.name() + "."
+            );
+        }
     }
 
     public boolean actualizarTitulo(TituloArriendo titulo) throws SQLException {
